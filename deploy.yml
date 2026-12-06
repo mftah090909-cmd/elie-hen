@@ -1,0 +1,53 @@
+name: Deploy ELIE PS4 from ZIP
+
+on:
+  push:
+    paths:
+      - "site.zip"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare site folder
+        run: |
+          set -e
+          test -f site.zip || { echo "ERROR: site.zip was not found in the repository root."; exit 1; }
+          mkdir -p site
+          unzip -q site.zip -d site
+
+          if [ ! -f site/index.html ]; then
+            echo "ERROR: index.html must be at the root of the ZIP contents."
+            echo "If the ZIP contains one outer folder, update the workflow to extract that folder's contents."
+            exit 1
+          fi
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
