@@ -1,11 +1,13 @@
 
-name: Deploy ELIE PS4 from ZIP
+name: Deploy ELIE HEN
 
 on:
   push:
+    branches:
+      - main
     paths:
-      - "ELIE-PS4-FULL-WEBSITE.zip"
-      - ".github/workflows/deploy.yml"
+      - 'ELIE-HEN-FIRMWARE-CATALOG.zip'
+      - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
 permissions:
@@ -20,26 +22,48 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract website ZIP
-        run: |
-          set -e
-          test -f ELIE-PS4-FULL-WEBSITE.zip
-          mkdir -p _site
-          unzip -q ELIE-PS4-FULL-WEBSITE.zip -d _site
-          test -f _site/index.html
-
-      - name: Configure Pages
+      - name: Setup GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload site
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
+      - name: Extract ELIE HEN ZIP
+        run: |
+          if [ ! -f "ELIE-HEN-FIRMWARE-CATALOG.zip" ]; then
+            echo "ZIP file not found!"
+            exit 1
+          fi
 
-      - name: Deploy
+          mkdir -p extracted site
+          unzip -q ELIE-HEN-FIRMWARE-CATALOG.zip -d extracted
+
+          if [ ! -d "extracted/elieh-work" ]; then
+            echo "Website folder not found inside ZIP!"
+            exit 1
+          fi
+
+          cp -a extracted/elieh-work/. site/
+
+          if [ ! -f "site/index.html" ]; then
+            echo "index.html is missing!"
+            exit 1
+          fi
+
+          echo "ELIE HEN extracted successfully!"
+
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+      - name: Deploy website
+        id: deployment
         uses: actions/deploy-pages@v4
         
